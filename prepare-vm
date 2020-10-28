@@ -1,0 +1,7 @@
+#!/bin/bash
+set -eu
+
+wget -c http://dl-cdn.alpinelinux.org/alpine/v3.12/releases/aarch64/alpine-virt-3.12.1-aarch64.iso
+dd if=/dev/zero of=efi-flash.img bs=1M count=64
+dd if=/usr/share/qemu-efi-aarch64/QEMU_EFI.fd of=efi-flash.img conv=notrunc
+qemu-img create disk.img 10G

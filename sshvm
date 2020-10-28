@@ -1,0 +1,3 @@
+#!/bin/bash
+set -e
+ssh -p5555 root@localhost "$@"

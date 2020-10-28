@@ -1,0 +1,16 @@
+#!/bin/bash
+set -e
+
+CP_PORT=${CP_PORT-5555}
+CP_USER=${CP_USER-root}
+CP_HOST=${CP_HOST-localhost}
+
+if ! [[ $# -ge 2 ]]; then
+    echo Usage: $0 x y [scp args...] 1>&2
+    exit 1
+fi
+
+x="$1" ;shift
+y="$1" ;shift
+
+exec scp -P$CP_PORT $@ "$x" "$CP_USER"@"$CP_HOST":"$y"
