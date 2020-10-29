@@ -24,7 +24,7 @@ mount -o loop,offset=$OFFSET "$DISK_PATH" "$MNT_PATH"
 make -C "$KERN_PATH" ARCH=arm64 INSTALL_PATH="$MNT_PATH"/boot \
     INSTALL_MOD_PATH="$MNT_PATH" install modules_install -j$(($(nproc)*2))
 VER=$(make -s -C "$KERN_PATH" kernelversion)
-for f in vmlinuz initramfs System.map config; do
+for f in vmlinuz System.map config; do
     ln -f $(ls "$MNT_PATH"/boot/"$f"-"$VER"{+,} 2>/dev/null) "$MNT_PATH"/boot/"$f"-virt
 done
 
