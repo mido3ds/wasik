@@ -68,3 +68,12 @@ You can access it with `$ ssh -p5555 root@localhost`
 
 ## Debugging
 To debug the kernel, you first need to run the vm with the compiled kernel and run `$ make gdb` to fetch/compile/install and run gdb for aarch64 and connect it to the running kernel.
+
+## Makefile Variables
+The used makefile has bunch of variables that could be overriden with env variables.
+
+- `KERN_VER`: kernel version.
+- `VMDIR`: path of dir to store vm files.
+- `LINXDIR`: path of dir to store linux source code files.
+- `DISK_SIZE`: size of vm disk to create, e.g 5G or 800M.
+- `THREADS`: number of threads to use while compiling sources, default is (number of cores * 2).
