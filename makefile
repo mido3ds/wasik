@@ -38,7 +38,7 @@ linux: ${KERN_IMGGZ_PATH}
 ${KERN_IMGGZ_PATH}: ${KERN_PATH}/.config
 	$(MAKE) -C ${KERN_PATH} ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- all -j${THREADS}
 
-linux_install: linux
+linux_install: linux ${DISK_PATH}
 	sudo ./scripts/install-linux.sh ${DISK_PATH} ${MNT_PATH} ${KERN_PATH} ${INITRAM_PATH}
 
 ${KERN_TAR_PATH}:
