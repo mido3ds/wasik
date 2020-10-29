@@ -12,6 +12,11 @@ KERN_TAR_PATH   ?= ${LINXDIR}/linux-${KERN_VER}.tar.xz
 INITRAM_PATH   	?= ${DISK_PATH}.initramfs.mnt
 CONFIG_PATH     ?= $(realpath linux-4.19-aarch64.config)
 
+THREADS         := $(shell echo $$(( $(shell nproc) * 2 )))
+GDB_PATH        := /opt/gdb/aarch64-linux-gnu/cross/bin/aarch64-linux-gnu-gdb
+KERN_IMG_PATH   := ${KERN_PATH}/arch/arm64/boot/Image
+KERN_IMGGZ_PATH := ${KERN_PATH}/arch/arm64/boot/Image.gz
+
 boot: ${DISK_PATH} ${FLASH_PATH} ${ALPINE_PATH}
 	qemu-system-aarch64 \
     	-machine virt,gic-version=max \
@@ -25,9 +30,9 @@ boot: ${DISK_PATH} ${FLASH_PATH} ${ALPINE_PATH}
 ${KERN_PATH}/.config: ${KERN_PATH}/Makefile
 	cp ${CONFIG_PATH} ${KERN_PATH}/.config
 
-linux: ${KERN_PATH}/arch/arm64/Image.gz
-${KERN_PATH}/arch/arm64/Image.gz: ${KERN_PATH}/.config
-	$(MAKE) -C ${KERN_PATH} ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- olddefconfig all -j$(shell echo $$(( $(shell nproc) * 2 )))
+linux: ${KERN_IMGGZ_PATH}
+${KERN_IMGGZ_PATH}: ${KERN_PATH}/.config
+	$(MAKE) -C ${KERN_PATH} ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- olddefconfig all -j${THREADS}
 
 linux_install: linux
 	sudo ./scripts/install-linux.sh ${DISK_PATH} ${MNT_PATH} ${KERN_PATH} ${INITRAM_PATH}
@@ -41,7 +46,7 @@ ${KERN_PATH}/Makefile: ${KERN_TAR_PATH}
 	tar xf ${LINXDIR}/linux-${KERN_VER}.tar.xz -C ${LINXDIR}
 
 deps:
-	sudo apt update && sudo apt install -y qemu-system-aarch64 wget ssh xz-utils make gcc-aarch64-linux-gnu gcc flex bison bc
+	sudo apt update && sudo apt install -y qemu-system-aarch64 wget ssh xz-utils make gcc-aarch64-linux-gnu gcc flex bison bc g++ libncurses5-dev texinfo
 
 ${ALPINE_PATH}: 
 	mkdir -p ${VMDIR}
@@ -58,4 +63,15 @@ ${DISK_PATH}:
 	qemu-img create ${DISK_PATH} ${DISK_SIZE}
 
 clean:
-	make -C ${KERN_PATH} clean
+	$(MAKE) -C ${KERN_PATH} clean -j${THREADS}
+
+${GDB_PATH}:
+	wget -c http://ftp.gnu.org/gnu/gdb/gdb-10.1.tar.xz -P /tmp
+	tar xf /tmp/gdb-10.1.tar.xz -C /tmp
+	mkdir -p /tmp/gdb-10.1/build
+	(cd /tmp/gdb-10.1/build && ../configure --prefix=/opt/gdb/aarch64-linux-gnu/cross --target=aarch64-linux-gnu --enable-tui)
+	$(MAKE) -C /tmp/gdb-10.1/build -j${THREADS}
+	sudo $(MAKE) -C /tmp/gdb-10.1/build install -j${THREADS}
+
+gdb: ${GDB_PATH} ${KERN_IMG_PATH}
+	${GDB_PATH} --tui -ex "target remote localhost:1234" ${KERN_IMG_PATH}
