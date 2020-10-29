@@ -12,7 +12,7 @@ KERN_TAR_PATH   ?= ${LINXDIR}/linux-${KERN_VER}.tar.xz
 INITRAM_PATH   	?= ${DISK_PATH}.initramfs.mnt
 CONFIG_PATH     ?= $(realpath linux-4.19-aarch64.config)
 
-THREADS         := $(shell echo $$(( $(shell nproc) * 2 )))
+THREADS         ?= $(shell echo $$(( $(shell nproc) * 2 )))
 GDB_PATH        := /opt/gdb/aarch64-linux-gnu/cross/bin/aarch64-linux-gnu-gdb
 KERN_IMG_PATH   := ${KERN_PATH}/arch/arm64/boot/Image
 KERN_IMGGZ_PATH := ${KERN_PATH}/arch/arm64/boot/Image.gz
