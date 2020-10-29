@@ -23,11 +23,9 @@ Webasembly Interface for Kernel - Run WASM in kernelspace real fast
 
 ## Setup
 The following guide was tested on latest version of debian and ubuntu during 2020-10.
-<!-- TODO: switch to makefile -->
-
-0. If you have debian/ubuntu based distro, you can install depenendencies with: `$ sudo ./install`
-0. Prepare the vm with: `$ ./prepare-vm`
-0. Run the vm for 1 time to perform the installation with: `$ ./vm`
+<!-- TODO: add gdb debugging -->
+0. If you have debian/ubuntu based distro, you can install depenendencies with: `$ make deps`
+0. Run the vm for 1 time to perform the installation with: `$ make boot`
 0. When the vm completes the initialization, it should prompt for the username, type `root` and hit enter
 0. Execute the following commands to install alpine (if successful, the vm will close):
 ```
@@ -53,16 +51,16 @@ setup-keymap us us &&
   umount /mnt &&
   poweroff -f
 ```
-0. Download and compile linux kernel: `$ ./compile-linux`
-0. Install the kernel in the vm (vm should **NOT** be working during kernel installation): `$ ./install-linux`
-0. Run the vm again: `$ ./vm`
+0. Download and compile linux kernel: `$ make linux`
+0. Install the compiled kernel in the vm (vm should **NOT** be working during kernel installation): `$ make linux_install`
+0. Run the vm again: `$ make boot`
 
 ## SSH
 You cann access the vm from the host machine using SSH and copy files from/into the vm with SCP.
 The VM SSH port is forwared to port `5555` at the host.
 You can access it with `$ ssh -p5555 root@localhost`
 
-The following are wrapper scripts to make it easy:
+`scripts` dir contains some wrapper scripts to make it easy:
 - `sshvm [ssh args...]`: to ssh into the vm, any arguments passed to it will be passed to ssh.
 - `tovm x y [scp args...]`: copies what is at path `x` in host to path `y` in vm.
 - `fromvm x y [scp args...]`: the opposite of tovm.

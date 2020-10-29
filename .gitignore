@@ -56,3 +56,6 @@ dkms.conf
 *.bk
 *.mnt
 *.tar.xz
+
+linux*/
+vm*/

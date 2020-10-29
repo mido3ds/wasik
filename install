@@ -1,3 +1,0 @@
-#!/bin/bash
-set -e
-apt update && apt install -y qemu-system-aarch64 wget ssh xz-utils make gcc-aarch64-linux-gnu gcc flex bison bc
