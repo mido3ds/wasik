@@ -1,18 +1,21 @@
 KERN_VER 	    ?= 4.19.152
-VMDIR    	    ?= $(shell realpath vm)
-LINXDIR  	    ?= $(shell realpath linux)
+VMDIR           ?= vm
+LINXDIR         ?= linux
 DISK_SIZE       ?= 10G
+THREADS         ?= $(shell echo $$(( $(shell nproc) * 2 ))) # = nproc * 2
 
-ALPINE_PATH     ?= ${VMDIR}/alpine-virt-3.12.1-aarch64.iso
-DISK_PATH		?= ${VMDIR}/disk.img
-FLASH_PATH      ?= ${VMDIR}/efi-flash.img
-MNT_PATH		?= ${DISK_PATH}.mnt
-KERN_PATH		?= ${LINXDIR}/linux-${KERN_VER}
-KERN_TAR_PATH   ?= ${LINXDIR}/linux-${KERN_VER}.tar.xz
-INITRAM_PATH   	?= ${DISK_PATH}.initramfs.mnt
-CONFIG_PATH     ?= $(realpath linux-4.19-aarch64.config)
+R_VMDIR    	    := $(shell realpath ${VMDIR})
+R_LINXDIR  	    := $(shell realpath ${LINXDIR})
 
-THREADS         ?= $(shell echo $$(( $(shell nproc) * 2 )))
+ALPINE_PATH     := ${R_VMDIR}/alpine-virt-3.12.1-aarch64.iso
+DISK_PATH		:= ${R_VMDIR}/disk.img
+FLASH_PATH      := ${R_VMDIR}/efi-flash.img
+MNT_PATH		:= ${DISK_PATH}.mnt
+KERN_PATH		:= ${R_LINXDIR}/linux-${KERN_VER}
+KERN_TAR_PATH   := ${R_LINXDIR}/linux-${KERN_VER}.tar.xz
+INITRAM_PATH   	:= ${DISK_PATH}.initramfs.mnt
+CONFIG_PATH     := $(realpath linux-4.19-aarch64.config)
+
 GDB_PATH        := /opt/gdb/aarch64-linux-gnu/cross/bin/aarch64-linux-gnu-gdb
 KERN_IMG_PATH   := ${KERN_PATH}/arch/arm64/boot/Image
 KERN_IMGGZ_PATH := ${KERN_PATH}/arch/arm64/boot/Image.gz
@@ -27,39 +30,41 @@ boot: ${DISK_PATH} ${FLASH_PATH} ${ALPINE_PATH}
     	-drive file=${FLASH_PATH},format=raw,if=pflash \
 		-netdev user,id=vnet,hostfwd=tcp::5555-:22 -device virtio-net-pci,netdev=vnet
 
-${KERN_PATH}/.config: ${KERN_PATH}/Makefile
+${KERN_PATH}/.config: ${KERN_PATH}/Makefile ${CONFIG_PATH}
 	cp ${CONFIG_PATH} ${KERN_PATH}/.config
+	$(MAKE) -C ${KERN_PATH} ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- olddefconfig -j${THREADS}
 
 linux: ${KERN_IMGGZ_PATH}
 ${KERN_IMGGZ_PATH}: ${KERN_PATH}/.config
-	$(MAKE) -C ${KERN_PATH} ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- olddefconfig all -j${THREADS}
+	$(MAKE) -C ${KERN_PATH} ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- all -j${THREADS}
 
 linux_install: linux
 	sudo ./scripts/install-linux.sh ${DISK_PATH} ${MNT_PATH} ${KERN_PATH} ${INITRAM_PATH}
 
 ${KERN_TAR_PATH}:
-	mkdir -p ${LINXDIR}
-	wget -c https://cdn.kernel.org/pub/linux/kernel/v4.x/linux-${KERN_VER}.tar.xz -P ${LINXDIR}
+	mkdir -p ${R_LINXDIR}
+	wget -c https://cdn.kernel.org/pub/linux/kernel/v4.x/linux-${KERN_VER}.tar.xz -P ${R_LINXDIR}
 	touch ${KERN_TAR_PATH}
 
 ${KERN_PATH}/Makefile: ${KERN_TAR_PATH}
-	tar xf ${LINXDIR}/linux-${KERN_VER}.tar.xz -C ${LINXDIR}
+	tar xf ${R_LINXDIR}/linux-${KERN_VER}.tar.xz -C ${R_LINXDIR}
+	touch ${KERN_PATH}/Makefile
 
 deps:
 	sudo apt update && sudo apt install -y qemu-system-aarch64 wget ssh xz-utils make gcc-aarch64-linux-gnu gcc flex bison bc g++ libncurses5-dev texinfo
 
 ${ALPINE_PATH}: 
-	mkdir -p ${VMDIR}
-	wget -c http://dl-cdn.alpinelinux.org/alpine/v3.12/releases/aarch64/alpine-virt-3.12.1-aarch64.iso -P ${VMDIR}
+	mkdir -p ${R_VMDIR}
+	wget -c http://dl-cdn.alpinelinux.org/alpine/v3.12/releases/aarch64/alpine-virt-3.12.1-aarch64.iso -P ${R_VMDIR}
 	touch ${ALPINE_PATH}
 
 ${FLASH_PATH}: 
-	mkdir -p ${VMDIR}
-	dd if=/dev/zero of=${VMDIR}/efi-flash.img bs=1M count=64
-	dd if=/usr/share/qemu-efi-aarch64/QEMU_EFI.fd of=${VMDIR}/efi-flash.img conv=notrunc
+	mkdir -p ${R_VMDIR}
+	dd if=/dev/zero of=${FLASH_PATH} bs=1M count=64
+	dd if=/usr/share/qemu-efi-aarch64/QEMU_EFI.fd of=${FLASH_PATH} conv=notrunc
 
 ${DISK_PATH}:
-	mkdir -p ${VMDIR}
+	mkdir -p ${R_VMDIR}
 	qemu-img create ${DISK_PATH} ${DISK_SIZE}
 
 clean:
