@@ -24,10 +24,10 @@ Webasembly Interface for Kernel - Run WASM in kernelspace real fast
 ## Setup
 The following guide was tested on latest version of debian and ubuntu during 2020-10.
 <!-- TODO: add gdb debugging -->
-0. If you have debian/ubuntu based distro, you can install depenendencies with: `$ make deps`
-0. Run the vm for 1 time to perform the installation with: `$ make boot`
-0. When the vm completes the initialization, it should prompt for the username, type `root` and hit enter
-0. Execute the following commands to install alpine (if successful, the vm will close):
+1. If you have debian/ubuntu based distro, you can install depenendencies with: `$ make deps`
+2. Run the vm for 1 time to perform the installation with: `$ make boot`
+3. When the vm completes the initialization, it should prompt for the username, type `root` and hit enter
+4. Execute the following commands to install alpine (if successful, the vm will close):
 ```
 setup-keymap us us &&
   setup-hostname wasik &&
@@ -51,9 +51,9 @@ setup-keymap us us &&
   umount /mnt &&
   poweroff -f
 ```
-0. Download and compile linux kernel: `$ make linux`
-0. Install the compiled kernel in the vm (vm should **NOT** be working during kernel installation): `$ make linux_install`
-0. Run the vm again: `$ make boot`
+5. Download and compile linux kernel: `$ make linux`
+6. Install the compiled kernel in the vm (vm should **NOT** be working during kernel installation): `$ make linux_install`
+7. Run the vm again: `$ make boot`
 
 ## SSH
 You cann access the vm from the host machine using SSH and copy files from/into the vm with SCP.
