@@ -37,6 +37,7 @@ setup-keymap us us &&
   setup-timezone -z UTC &&
   setup-apkrepos -1 &&
   setup-sshd -c dropbear &&
+  apk add dropbear-scp &&
   sed -i 's/""/"-B"/g' /etc/conf.d/dropbear &&
   rc-service dropbear restart &&
   setup-ntp -c chrony &&
