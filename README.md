@@ -23,7 +23,7 @@ Webasembly Interface for Kernel - Run WASM in kernelspace real fast
 
 ## Setup
 The following guide was tested on latest version of debian and ubuntu during 2020-10.
-<!-- TODO: add gdb debugging -->
+
 1. If you have debian/ubuntu based distro, you can install depenendencies with: `$ make deps`
 2. Run the vm for 1 time to perform the installation with: `$ make boot`
 3. When the vm completes the initialization, it should prompt for the username, type `root` and hit enter
@@ -65,3 +65,6 @@ You can access it with `$ ssh -p5555 root@localhost`
 - `sshvm [ssh args...]`: to ssh into the vm, any arguments passed to it will be passed to ssh.
 - `tovm x y [scp args...]`: copies what is at path `x` in host to path `y` in vm.
 - `fromvm x y [scp args...]`: the opposite of tovm.
+
+## Debugging
+To debug the kernel, you first need to run the vm with the compiled kernel and run `$ make gdb` to fetch/compile/install and run gdb for aarch64 and connect it to the running kernel.
