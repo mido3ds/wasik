@@ -14,12 +14,15 @@ MNT_PATH		:= ${DISK_PATH}.mnt
 KERN_PATH		:= ${R_LINXDIR}/linux-${KERN_VER}
 KERN_TAR_PATH   := ${R_LINXDIR}/linux-${KERN_VER}.tar.xz
 INITRAM_PATH   	:= ${DISK_PATH}.initramfs.mnt
-CONFIG_PATH     := $(realpath linux-4.19-aarch64.config)
+CONFIG_PATH     := $(shell realpath linux-4.19-aarch64.config)
+MOD_PATH        := $(shell realpath src/kernel)
+USER_PATH       := $(shell realpath src/user)
 
 GDB_PATH        := /opt/gdb/aarch64-linux-gnu/cross/bin/aarch64-linux-gnu-gdb
 KERN_IMG_PATH   := ${KERN_PATH}/arch/arm64/boot/Image
 KERN_IMGGZ_PATH := ${KERN_PATH}/arch/arm64/boot/Image.gz
 
+.PHONY:
 boot: ${DISK_PATH} ${FLASH_PATH} ${ALPINE_PATH}
 	qemu-system-aarch64 \
     	-machine virt,gic-version=max \
@@ -30,14 +33,23 @@ boot: ${DISK_PATH} ${FLASH_PATH} ${ALPINE_PATH}
     	-drive file=${FLASH_PATH},format=raw,if=pflash \
 		-netdev user,id=vnet,hostfwd=tcp::5555-:22 -device virtio-net-pci,netdev=vnet
 
+.PHONY:
+build: ${KERN_PATH}/Makefile
+	$(MAKE) -C $(KERN_PATH) M=$(MOD_PATH) ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- modules -j${THREADS}
+	for i in $(shell find ${USER_PATH} -name makefile | xargs --no-run-if-empty dirname); do \
+		$(MAKE) CC=aarch64-linux-gnu-gcc -C $$i; \
+	done
+
 ${KERN_PATH}/.config: ${KERN_PATH}/Makefile ${CONFIG_PATH}
 	cp ${CONFIG_PATH} ${KERN_PATH}/.config
 	$(MAKE) -C ${KERN_PATH} ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- olddefconfig -j${THREADS}
 
+.PHONY:
 linux: ${KERN_IMGGZ_PATH}
 ${KERN_IMGGZ_PATH}: ${KERN_PATH}/.config
 	$(MAKE) -C ${KERN_PATH} ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- all -j${THREADS}
 
+.PHONY:
 linux_install: linux ${DISK_PATH}
 	sudo ./scripts/install-linux.sh ${DISK_PATH} ${MNT_PATH} ${KERN_PATH} ${INITRAM_PATH}
 
@@ -50,6 +62,7 @@ ${KERN_PATH}/Makefile: ${KERN_TAR_PATH}
 	tar xf ${R_LINXDIR}/linux-${KERN_VER}.tar.xz -C ${R_LINXDIR}
 	touch ${KERN_PATH}/Makefile
 
+.PHONY:
 deps:
 	sudo apt update && sudo apt install -y qemu-system-aarch64 wget ssh xz-utils make gcc-aarch64-linux-gnu gcc flex bison bc g++ libncurses5-dev texinfo
 
@@ -67,7 +80,15 @@ ${DISK_PATH}:
 	mkdir -p ${R_VMDIR}
 	qemu-img create ${DISK_PATH} ${DISK_SIZE}
 
+.PHONY:
 clean:
+	$(MAKE) -C $(KERN_PATH) M=$(MOD_PATH) ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- clean -j${THREADS}
+	for i in $(shell find ${USER_PATH} -name makefile | xargs --no-run-if-empty dirname); do \
+		$(MAKE) clean -C $$i; \
+	done
+
+.PHONY:
+linux_clean:
 	$(MAKE) -C ${KERN_PATH} clean -j${THREADS}
 
 ${GDB_PATH}:
@@ -78,5 +99,11 @@ ${GDB_PATH}:
 	$(MAKE) -C /tmp/gdb-10.1/build -j${THREADS}
 	sudo $(MAKE) -C /tmp/gdb-10.1/build install -j${THREADS}
 
+.PHONY:
 gdb: ${GDB_PATH} ${KERN_IMG_PATH}
 	${GDB_PATH} --tui -ex "target remote localhost:1234" ${KERN_IMG_PATH}
+
+.PHONY:
+copy:
+	find src/kernel/ -type f \( -name *.ko -or -executable \) | xargs -I {} --no-run-if-empty ./scripts/tovm {} /root/  || true
+	find src/user -type f \( -executable \) | xargs -I {} --no-run-if-empty ./scripts/tovm {} /root/  || true

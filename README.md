@@ -55,6 +55,8 @@ setup-keymap us us &&
 5. Download and compile linux kernel: `$ make linux`
 6. Install the compiled kernel in the vm (vm should **NOT** be working during kernel installation): `$ make linux_install`
 7. Run the vm again: `$ make boot`
+8. Compile kernelspace and userspace files: `$ make build`
+9. Copy compiled files to `/root/` at the running vm: `$ make copy`
 
 ## SSH
 You cann access the vm from the host machine using SSH and copy files from/into the vm with SCP.
