@@ -26,8 +26,8 @@ int main(int argc, const char **argv) {
     }
 
     // allocate buffer
-    size_t size = strlen(absPath) + 2;
-    for (int i = 2; i < argc; i++) {
+    size_t size = strlen(absPath) + 1;
+    for (int i = 1; i < argc; i++) {
         size += strlen(argv[i]) + 1;
     }
 
@@ -39,16 +39,15 @@ int main(int argc, const char **argv) {
 
     // copy to buffer
     strcpy(buf, absPath);
+    size_t tmpSize = strlen(absPath);
+    buf[tmpSize++] = '\r';
 
-    size_t tmpSize = strlen(absPath) + 1;
-    for (int i = 2; i < argc; i++) {
+    for (int i = 1; i < argc; i++) {
         strcpy(buf+tmpSize, argv[i]);
 
         tmpSize += strlen(argv[i]);
-        *(buf+tmpSize) = '\r';
-        tmpSize++;
+        buf[tmpSize++] = '\r';
     }
-    buf[size-1] = '\0';
 
     // write buffer to wasik
     int fd;

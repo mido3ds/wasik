@@ -20,50 +20,50 @@ MODULE_LICENSE("GPLv3");
 
 struct proc_dir_entry *wasik_dir, *wasik_run_file;
 
-struct WasmArgs {
-    unsigned int num;
-    const char **args;
-};
-
-static unsigned int _wasmargs_getNum(const char *args_buf) {
+static inline unsigned int _buf_get_argc(const char *buf) 
+{
     unsigned int num = 0;
     size_t i = 0;
-    for (i = 0; args_buf[i] != '\0'; i++) {
-        if (args_buf[i] == '\r') {
+    for (i = 0; buf[i] != '\0'; i++) {
+        if (buf[i] == '\r') {
             num++;
         }
     }
     return num;
 }
 
-static void wasmargs_init(struct WasmArgs *args, char *args_buf) {
+static int buf_get_args(char *buf, int *argc, char **abs_path, char ***argv)
+{
     unsigned int i;
 
-    args->num = _wasmargs_getNum(args_buf);
-    if (args->num == 0) {
-        args->args = NULL;
-        return;
+    *argc = _buf_get_argc(buf)-1;
+    pr_info("argc=%d\n", *argc);
+    if (*argc <= 0) {
+        return -EINVAL;
     }
 
-    args->args = kmalloc_array(args->num, sizeof(char*), GFP_KERNEL);
-    for (i = 0; i < args->num; i++) {
-        args->args[i] = strsep(&args_buf, "\r");
+    *abs_path = strsep(&buf, "\r");
+
+    *argv = kmalloc_array(*argc, sizeof(char*), GFP_KERNEL);
+    if (*argv == NULL) {
+        return -ENOMEM;
     }
+
+    for (i = 0; i < *argc; i++) {
+        (*argv)[i] = strsep(&buf, "\r");
+    }
+
+    return 0;
 }
 
-static void wasmargs_del(struct WasmArgs *args) {
-    if (args->args) {
-        kfree(args->args);
-    }
-}
-
-static int wasm_execute(const char *abs_path, const struct WasmArgs *args) {
+static int wasm_execute(const char *abs_path, int argc, char **argv)
+{
     int i;
 
     pr_info("[write_proc] Absolute path: %s\n", abs_path);
 
-    for (i = 0; i < args->num; i++) {
-        pr_info("[write_proc] arg[%d]=%s\n", i, args->args[i]);
+    for (i = 0; i < argc; i++) {
+        pr_info("[write_proc] arg[%d]=%s\n", i, argv[i]);
     }
 
     pr_info("[write_proc] I will sleep for 5 seconds to simulate executing\n");
@@ -75,13 +75,13 @@ static int wasm_execute(const char *abs_path, const struct WasmArgs *args) {
 
 static ssize_t write_proc(struct file *filp, const char *user_buf, size_t count, loff_t *offp)
 {
-    char *buf;
-    struct WasmArgs args;
+    char *buf, *abs_path, **argv;
+    int argc;
     int *exit_code = (int*) filp->private_data;
 
-    // i allocate more than count to avoid getting out of buffer 
-    // bounds when parsing arguments in wasmargs_init
-    if ((buf = kzalloc(count+2, GFP_KERNEL)) == NULL) {
+    // allocate more than count to avoid getting out of buffer 
+    // bounds when parsing arguments in buf_get_argv
+    if ((buf = kzalloc(count+1, GFP_KERNEL)) == NULL) {
         *exit_code = -ENOMEM;
         goto out;
     }
@@ -91,33 +91,36 @@ static ssize_t write_proc(struct file *filp, const char *user_buf, size_t count,
         goto out_mem;
     }
 
-    wasmargs_init(&args, buf + strlen(buf) + 1);
+    if ((*exit_code = buf_get_args(buf, &argc, &abs_path, &argv))) {
+        goto out_mem;
+    }
 
-    *exit_code = wasm_execute(buf, &args);
+    *exit_code = wasm_execute(abs_path, argc, argv);
 
-    wasmargs_del(&args);
-
+    kfree(argv);
 out_mem:
     kfree(buf);
 out:
     return count;
 }
 
-static ssize_t read_proc(struct file *filp, char *user_buf, size_t count, loff_t *offp) {
+static ssize_t read_proc(struct file *filp, char *user_buf, size_t count, loff_t *offp) 
+{
     int *exit_code = (int*) filp->private_data;
 
-    if (count < sizeof(int)) {
+    if (count < sizeof(*exit_code)) {
         return -EINVAL;
     }
 
-    if (copy_to_user(user_buf, (char*) exit_code, sizeof(int))) {
+    if (copy_to_user(user_buf, (char*) exit_code, sizeof(*exit_code))) {
         return -EINVAL;
     }
 
-    return sizeof(int);
+    return sizeof(*exit_code);
 }
 
-static int open_proc(struct inode *inodp, struct file *filp) {
+static int open_proc(struct inode *inodp, struct file *filp) 
+{
     filp->private_data = kzalloc(sizeof(int), GFP_KERNEL);
     if (filp->private_data == NULL) {
         return -ENOMEM;
@@ -125,7 +128,8 @@ static int open_proc(struct inode *inodp, struct file *filp) {
     return 0;
 }
 
-static int release_proc(struct inode *inodp, struct file *filp) {
+static int release_proc(struct inode *inodp, struct file *filp) 
+{
     kfree(filp->private_data);
     return 0;
 }
