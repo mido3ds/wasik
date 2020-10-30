@@ -115,3 +115,12 @@ ${KERN_PATH}/cscope.out: ${KERN_PATH}/Makefile
 cscope: ${KERN_PATH}/cscope.out
 	(cd ${KERN_PATH} && cscope)
 
+.PHONY:
+docs_deps:
+	sudo apt update && sudo apt install -y pandoc texlive-latex-recommended texlive-fonts-recommended
+
+.PHONY:
+docs:
+	for i in $(shell find ${USER_PATH} -name makefile); do \
+		$(MAKE) -C $$i; \
+	done

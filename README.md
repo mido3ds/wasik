@@ -79,3 +79,7 @@ The used makefile has bunch of variables that could be overriden with env variab
 - `LINXDIR`: path of dir to store linux source code files.
 - `DISK_SIZE`: size of vm disk to create, e.g 5G or 800M.
 - `THREADS`: number of threads to use while compiling sources, default is (number of cores * 2).
+
+## Build Docs
+0. Install dependencies: `$ make docs_deps`
+1. Build docs: `$ make docs`
