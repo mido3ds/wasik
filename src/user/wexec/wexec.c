@@ -45,21 +45,26 @@ int main(int argc, const char **argv) {
         strcpy(buf+tmpSize, argv[i]);
 
         tmpSize += strlen(argv[i]);
-        *(buf+tmpSize) = '\n';
+        *(buf+tmpSize) = '\r';
         tmpSize++;
     }
     buf[size-1] = '\0';
 
     // write buffer to wasik
     int fd;
-    if ((fd = open(WASIK_RUN_ABSPATH, O_SYNC | O_WRONLY)) == -1) {
+    if ((fd = open(WASIK_RUN_ABSPATH, O_SYNC | O_RDWR)) == -1) {
         fprintf(stderr, "Can't open " WASIK_RUN_ABSPATH ": %s\n", strerror(errno));
         return 3;
     }
 
-    // module should send back the exit code of the wasm/wat
-    // through `write`
-    int ret = write(fd, buf, size);
+    write(fd, buf, size);
+
+    // module should send back the exit code of the wasm/wat through `read`
+    int ret;
+    if (read(fd, &ret, sizeof(ret)) != sizeof(ret)) {
+        fprintf(stderr, "Couldn't get exit code: %s\n", strerror(errno));
+        return 4;
+    }
 
     if (close(fd)) {
         fprintf(stderr, "Can't close " WASIK_RUN_ABSPATH ": %s\n", strerror(errno));

@@ -29,7 +29,7 @@ static unsigned int _wasmargs_getNum(const char *args_buf) {
     unsigned int num = 0;
     size_t i = 0;
     for (i = 0; args_buf[i] != '\0'; i++) {
-        if (args_buf[i] == '\n') {
+        if (args_buf[i] == '\r') {
             num++;
         }
     }
@@ -41,12 +41,13 @@ static void wasmargs_init(struct WasmArgs *args, char *args_buf) {
 
     args->num = _wasmargs_getNum(args_buf);
     if (args->num == 0) {
+        args->args = NULL;
         return;
     }
 
     args->args = kmalloc_array(args->num, sizeof(char*), GFP_KERNEL);
     for (i = 0; i < args->num; i++) {
-        args->args[i] = strsep(&args_buf, "\n");
+        args->args[i] = strsep(&args_buf, "\r");
     }
 }
 
@@ -76,37 +77,64 @@ static ssize_t write_proc(struct file *filp, const char *user_buf, size_t count,
 {
     char *buf;
     struct WasmArgs args;
-    int ret = 0;
+    int *exit_code = (int*) filp->private_data;
 
-    if (count >= BUFFER_SIZE) {
-        ret = -EINVAL;
-        goto out;
-    }
-
-    if ((buf = kzalloc(count+1, GFP_KERNEL)) == NULL) {
-        ret = -ENOMEM;
+    // i allocate more than count to avoid getting out of buffer 
+    // bounds when parsing arguments in wasmargs_init
+    if ((buf = kzalloc(count+2, GFP_KERNEL)) == NULL) {
+        *exit_code = -ENOMEM;
         goto out;
     }
 
     if (copy_from_user(buf, user_buf, count)) {
-        ret = -EINVAL;
+        *exit_code = -EINVAL;
         goto out_mem;
     }
 
     wasmargs_init(&args, buf + strlen(buf) + 1);
 
-    ret = wasm_execute(buf, &args);
+    *exit_code = wasm_execute(buf, &args);
 
     wasmargs_del(&args);
 
 out_mem:
     kfree(buf);
 out:
-    return ret;
+    return count;
+}
+
+static ssize_t read_proc(struct file *filp, char *user_buf, size_t count, loff_t *offp) {
+    int *exit_code = (int*) filp->private_data;
+
+    if (count < sizeof(int)) {
+        return -EINVAL;
+    }
+
+    if (copy_to_user(user_buf, (char*) exit_code, sizeof(int))) {
+        return -EINVAL;
+    }
+
+    return sizeof(int);
+}
+
+static int open_proc(struct inode *inodp, struct file *filp) {
+    filp->private_data = kzalloc(sizeof(int), GFP_KERNEL);
+    if (filp->private_data == NULL) {
+        return -ENOMEM;
+    }
+    return 0;
+}
+
+static int release_proc(struct inode *inodp, struct file *filp) {
+    kfree(filp->private_data);
+    return 0;
 }
 
 static struct file_operations proc_fops = {
     write: write_proc,
+    read: read_proc,
+    open: open_proc,
+    release: release_proc,
 };
 
 static int __init wasik_init(void)
