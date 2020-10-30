@@ -10,8 +10,6 @@
 
 #include "../../wasik-api.h"
 
-#define WASIK_WRITE_PATH "/proc/"WASIK_RUN_FILE
-
 char buf[BUFFER_SIZE];
 
 // TODO: send version
@@ -31,15 +29,15 @@ int main(int argc, const char **argv) {
         return 2;
     }
 
-    if ((fd = open(WASIK_WRITE_PATH, O_SYNC | O_WRONLY)) == -1) {
-        fprintf(stderr, "Can't open " WASIK_WRITE_PATH ": %s\n", strerror(errno));
+    if ((fd = open(WASIK_RUN_ABSPATH, O_SYNC | O_WRONLY)) == -1) {
+        fprintf(stderr, "Can't open " WASIK_RUN_ABSPATH ": %s\n", strerror(errno));
         return 3;
     }
 
     ret = write(fd, buf, strlen(buf));
 
     if (close(fd)) {
-        fprintf(stderr, "Can't close " WASIK_WRITE_PATH ": %s\n", strerror(errno));
+        fprintf(stderr, "Can't close " WASIK_RUN_ABSPATH ": %s\n", strerror(errno));
         return 4;
     }
 
