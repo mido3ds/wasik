@@ -64,7 +64,7 @@ ${KERN_PATH}/Makefile: ${KERN_TAR_PATH}
 
 .PHONY:
 deps:
-	sudo apt update && sudo apt install -y qemu-system-aarch64 wget ssh xz-utils make gcc-aarch64-linux-gnu gcc flex bison bc g++ libncurses5-dev texinfo
+	sudo apt update && sudo apt install -y qemu-system-aarch64 wget ssh xz-utils make gcc-aarch64-linux-gnu gcc flex bison bc g++ libncurses5-dev texinfo cscope
 
 ${ALPINE_PATH}: 
 	mkdir -p ${R_VMDIR}
@@ -107,3 +107,11 @@ gdb: ${GDB_PATH} ${KERN_IMG_PATH}
 copy:
 	find src/kernel/ -type f \( -name *.ko -or -executable \) | xargs -I {} --no-run-if-empty ./scripts/tovm {} /root/  || true
 	find src/user -type f \( -executable \) | xargs -I {} --no-run-if-empty ./scripts/tovm {} /root/  || true
+
+${KERN_PATH}/cscope.out: ${KERN_PATH}/Makefile
+	$(MAKE) -C ${KERN_PATH} ARCH=arm64 COMPILED_SOURCE=1 cscope
+
+.PHONY:
+cscope: ${KERN_PATH}/cscope.out
+	(cd ${KERN_PATH} && cscope)
+
