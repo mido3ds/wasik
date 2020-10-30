@@ -5,8 +5,12 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <errno.h>
+#include <limits.h>
+#include <stdlib.h>
 
 #include "../../wasik-api.h"
+
+#define WASIK_WRITE_PATH "/proc/"WASIK_RUN_FILE
 
 char buf[BUFFER_SIZE];
 
@@ -22,18 +26,21 @@ int main(int argc, const char **argv) {
         return 1;
     }
 
-    strncat(buf, argv[1], BUFFER_SIZE-1);
-
-    if ((fd = open(WASIK_RUN_PATH, O_SYNC | O_WRONLY)) == -1) {
-        fprintf(stderr, "Can't open " WASIK_RUN_PATH ": %s\n", strerror(errno));
+    if (realpath(argv[1], buf) == NULL) {
+        fprintf(stderr, "Couldn't get realpath of %s: %s\n", argv[1], strerror(errno));
         return 2;
+    }
+
+    if ((fd = open(WASIK_WRITE_PATH, O_SYNC | O_WRONLY)) == -1) {
+        fprintf(stderr, "Can't open " WASIK_WRITE_PATH ": %s\n", strerror(errno));
+        return 3;
     }
 
     ret = write(fd, buf, strlen(buf));
 
     if (close(fd)) {
-        fprintf(stderr, "Can't close " WASIK_RUN_PATH ": %s\n", strerror(errno));
-        return 3;
+        fprintf(stderr, "Can't close " WASIK_WRITE_PATH ": %s\n", strerror(errno));
+        return 4;
     }
 
     return ret;
