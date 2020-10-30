@@ -20,9 +20,62 @@ MODULE_LICENSE("GPLv3");
 
 struct proc_dir_entry *wasik_dir, *wasik_run_file;
 
+struct WasmArgs {
+    unsigned int num;
+    const char **args;
+};
+
+static unsigned int _wasmargs_getNum(const char *args_buf) {
+    unsigned int num = 0;
+    size_t i = 0;
+    for (i = 0; args_buf[i] != '\0'; i++) {
+        if (args_buf[i] == '\n') {
+            num++;
+        }
+    }
+    return num;
+}
+
+static void wasmargs_init(struct WasmArgs *args, char *args_buf) {
+    unsigned int i;
+
+    args->num = _wasmargs_getNum(args_buf);
+    if (args->num == 0) {
+        return;
+    }
+
+    args->args = kmalloc_array(args->num, sizeof(char*), GFP_KERNEL);
+    for (i = 0; i < args->num; i++) {
+        args->args[i] = strsep(&args_buf, "\n");
+    }
+}
+
+static void wasmargs_del(struct WasmArgs *args) {
+    if (args->args) {
+        kfree(args->args);
+    }
+}
+
+static int wasm_execute(const char *abs_path, const struct WasmArgs *args) {
+    int i;
+
+    pr_info("[write_proc] Absolute path: %s\n", abs_path);
+
+    for (i = 0; i < args->num; i++) {
+        pr_info("[write_proc] arg[%d]=%s\n", i, args->args[i]);
+    }
+
+    pr_info("[write_proc] I will sleep for 5 seconds to simulate executing\n");
+    set_current_state(TASK_INTERRUPTIBLE);
+	schedule_timeout(5 * HZ);
+
+    return 0;
+}
+
 static ssize_t write_proc(struct file *filp, const char *user_buf, size_t count, loff_t *offp)
 {
     char *buf;
+    struct WasmArgs args;
     int ret = 0;
 
     if (count >= BUFFER_SIZE) {
@@ -40,11 +93,11 @@ static ssize_t write_proc(struct file *filp, const char *user_buf, size_t count,
         goto out_mem;
     }
 
-    pr_info("[write_proc] I should execute: %s\n", buf);
+    wasmargs_init(&args, buf + strlen(buf) + 1);
 
-    pr_info("[write_proc] I will sleep for 5 seconds to simulate executing\n");
-    set_current_state(TASK_INTERRUPTIBLE);
-	schedule_timeout(5 * HZ);
+    ret = wasm_execute(buf, &args);
+
+    wasmargs_del(&args);
 
 out_mem:
     kfree(buf);
