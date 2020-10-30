@@ -37,7 +37,7 @@ static int buf_get_args(char *buf, int *argc, char **abs_path, char ***argv)
     unsigned int i;
 
     *argc = _buf_get_argc(buf)-1;
-    pr_info("argc=%d\n", *argc);
+
     if (*argc <= 0) {
         return -EINVAL;
     }
@@ -60,15 +60,15 @@ static int wasm_execute(const char *abs_path, int argc, char **argv)
 {
     int i;
 
-    pr_info("[write_proc] Absolute path: %s\n", abs_path);
-
+    pr_info("[write_proc] abs_path=%s, argc=%d\n", abs_path, argc);
     for (i = 0; i < argc; i++) {
-        pr_info("[write_proc] arg[%d]=%s\n", i, argv[i]);
+        pr_info("[write_proc] argv[%d]=%s\n", i, argv[i]);
     }
 
-    pr_info("[write_proc] I will sleep for 5 seconds to simulate executing\n");
-    set_current_state(TASK_INTERRUPTIBLE);
-	schedule_timeout(5 * HZ);
+    // TODO: read file at abs_path (see `kern_path`)
+    // TODO: init jit with read file
+    // TODO: start jit
+    // TODO: return jit's exit code
 
     return 0;
 }
