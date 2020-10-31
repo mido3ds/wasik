@@ -17,9 +17,6 @@ INITRAM_PATH   	:= ${DISK_PATH}.initramfs.mnt
 CONFIG_PATH     := $(shell realpath linux-4.19-aarch64.config)
 MOD_PATH        := $(shell realpath src/kernel)
 USER_PATH       := $(shell realpath src/user)
-
-GDB_PATH        := /opt/gdb/aarch64-linux-gnu/cross/bin/aarch64-linux-gnu-gdb
-KERN_IMG_PATH   := ${KERN_PATH}/arch/arm64/boot/Image
 KERN_IMGGZ_PATH := ${KERN_PATH}/arch/arm64/boot/Image.gz
 
 .PHONY:
@@ -44,7 +41,8 @@ ${KERN_PATH}/.config: ${KERN_PATH}/Makefile ${CONFIG_PATH}
 	cp ${CONFIG_PATH} ${KERN_PATH}/.config
 	$(MAKE) -C ${KERN_PATH} ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- olddefconfig -j${THREADS}
 
-.PHONY:
+.PHONY: linux
+
 linux: ${KERN_IMGGZ_PATH}
 ${KERN_IMGGZ_PATH}: ${KERN_PATH}/.config
 	$(MAKE) -C ${KERN_PATH} ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- all -j${THREADS}
@@ -64,7 +62,7 @@ ${KERN_PATH}/Makefile: ${KERN_TAR_PATH}
 
 .PHONY:
 deps:
-	sudo apt update && sudo apt install -y qemu-system-aarch64 wget ssh xz-utils make gcc-aarch64-linux-gnu gcc flex bison bc g++ libncurses5-dev texinfo cscope
+	sudo apt update && sudo apt install -y qemu-system-aarch64 wget ssh xz-utils make gcc-aarch64-linux-gnu gcc flex bison bc g++ libncurses5-dev texinfo cscope gdb-multiarch
 
 ${ALPINE_PATH}: 
 	mkdir -p ${R_VMDIR}
@@ -91,17 +89,10 @@ clean:
 linux_clean:
 	$(MAKE) -C ${KERN_PATH} clean -j${THREADS}
 
-${GDB_PATH}:
-	wget -c http://ftp.gnu.org/gnu/gdb/gdb-10.1.tar.xz -P /tmp
-	tar xf /tmp/gdb-10.1.tar.xz -C /tmp
-	mkdir -p /tmp/gdb-10.1/build
-	(cd /tmp/gdb-10.1/build && ../configure --prefix=/opt/gdb/aarch64-linux-gnu/cross --target=aarch64-linux-gnu --enable-tui)
-	$(MAKE) -C /tmp/gdb-10.1/build -j${THREADS}
-	sudo $(MAKE) -C /tmp/gdb-10.1/build install -j${THREADS}
-
 .PHONY:
-gdb: ${GDB_PATH} ${KERN_IMG_PATH}
-	${GDB_PATH} --tui -ex "target remote localhost:1234" ${KERN_IMG_PATH}
+gdb:
+	(cd ${KERN_PATH} && gdb-multiarch -ex "target remote localhost:1234" -ex "add-auto-load-safe-path ${KERN_PATH}" \
+		-ex "source ${KERN_PATH}/vmlinux-gdb.py" ${KERN_PATH}/vmlinux)
 
 .PHONY:
 copy:
