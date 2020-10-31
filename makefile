@@ -5,7 +5,7 @@ DISK_SIZE       ?= 10G
 THREADS         ?= $(shell echo $$(( $(shell nproc) * 2 ))) # = nproc * 2
 
 R_VMDIR    	    := $(shell realpath ${VMDIR})
-R_VENDORDIR  	    := $(shell realpath ${VENDORDIR})
+R_VENDORDIR  	:= $(shell realpath ${VENDORDIR})
 
 ALPINE_PATH     := ${R_VMDIR}/alpine-virt-3.12.1-aarch64.iso
 DISK_PATH		:= ${R_VMDIR}/disk.img
