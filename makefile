@@ -1,18 +1,18 @@
 KERN_VER 	    ?= 4.19.152
 VMDIR           ?= vm
-LINXDIR         ?= linux
+VENDORDIR       ?= vendor
 DISK_SIZE       ?= 10G
 THREADS         ?= $(shell echo $$(( $(shell nproc) * 2 ))) # = nproc * 2
 
 R_VMDIR    	    := $(shell realpath ${VMDIR})
-R_LINXDIR  	    := $(shell realpath ${LINXDIR})
+R_VENDORDIR  	    := $(shell realpath ${VENDORDIR})
 
 ALPINE_PATH     := ${R_VMDIR}/alpine-virt-3.12.1-aarch64.iso
 DISK_PATH		:= ${R_VMDIR}/disk.img
 FLASH_PATH      := ${R_VMDIR}/efi-flash.img
 MNT_PATH		:= ${DISK_PATH}.mnt
-KERN_PATH		:= ${R_LINXDIR}/linux-${KERN_VER}
-KERN_TAR_PATH   := ${R_LINXDIR}/linux-${KERN_VER}.tar.xz
+KERN_PATH		:= ${R_VENDORDIR}/linux-${KERN_VER}
+KERN_TAR_PATH   := ${R_VENDORDIR}/linux-${KERN_VER}.tar.xz
 INITRAM_PATH   	:= ${DISK_PATH}.initramfs.mnt
 CONFIG_PATH     := $(shell realpath linux-4.19-aarch64.config)
 MOD_PATH        := $(shell realpath src/kernel)
@@ -54,12 +54,12 @@ linux_install: linux ${DISK_PATH}
 	sudo ./scripts/install-linux.sh ${DISK_PATH} ${MNT_PATH} ${KERN_PATH} ${INITRAM_PATH}
 
 ${KERN_TAR_PATH}:
-	mkdir -p ${R_LINXDIR}
-	wget -c https://cdn.kernel.org/pub/linux/kernel/v4.x/linux-${KERN_VER}.tar.xz -P ${R_LINXDIR}
+	mkdir -p ${R_VENDORDIR}
+	wget -c https://cdn.kernel.org/pub/linux/kernel/v4.x/linux-${KERN_VER}.tar.xz -P ${R_VENDORDIR}
 	touch ${KERN_TAR_PATH}
 
 ${KERN_PATH}/Makefile: ${KERN_TAR_PATH}
-	tar xf ${R_LINXDIR}/linux-${KERN_VER}.tar.xz -C ${R_LINXDIR}
+	tar xf ${R_VENDORDIR}/linux-${KERN_VER}.tar.xz -C ${R_VENDORDIR}
 	touch ${KERN_PATH}/Makefile
 
 .PHONY:

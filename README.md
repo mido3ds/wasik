@@ -76,7 +76,7 @@ The used makefile has bunch of variables that could be overriden with env variab
 
 - `KERN_VER`: kernel version.
 - `VMDIR`: path of dir to store vm files.
-- `LINXDIR`: path of dir to store linux source code files.
+- `VENDORDIR`: path of dir to store linux source code files.
 - `DISK_SIZE`: size of vm disk to create, e.g 5G or 800M.
 - `THREADS`: number of threads to use while compiling sources, default is (number of cores * 2).
 
