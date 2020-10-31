@@ -124,3 +124,23 @@ docs:
 	for i in $(shell find ${USER_PATH} -name makefile); do \
 		$(MAKE) -C $$i; \
 	done
+
+.PHONY:
+.ONESHELL:
+wasmtime_deps:
+	sudo apt update && sudo apt install -y curl git gcc-aarch64-linux-gnu build-essential
+
+	curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+	source ${HOME}/.cargo/env
+	rustup default nightly
+	cargo install cargo-xbuild
+	rustup component add rust-src
+
+${R_VENDORDIR}/wasmtime/Cargo.toml:
+	git clone https://github.com/bytecodealliance/wasmtime ${R_VENDORDIR}/wasmtime \
+		--depth 1 --recurse-submodules --shallow-submodules
+
+.PHONY:
+wasmtime: ${R_VENDORDIR}/wasmtime/Cargo.toml
+	(cd ${R_VENDORDIR}/wasmtime &&\
+		cargo xbuild --release -p wasmtime-c-api --target aarch64-unknown-none)
