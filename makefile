@@ -135,3 +135,9 @@ ${R_VENDORDIR}/wasmtime/Cargo.toml:
 wasmtime: ${R_VENDORDIR}/wasmtime/Cargo.toml
 	(cd ${R_VENDORDIR}/wasmtime &&\
 		cargo xbuild --release -p wasmtime-c-api --target aarch64-unknown-none)
+
+.PHONY:
+comdb: .vscode/compile_commands.json
+
+.vscode/compile_commands.json:
+	python3 scripts/generate_compdb.py -O ${PWD} -E ${KERN_PATH} -D .vscode

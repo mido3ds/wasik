@@ -71,6 +71,13 @@ You can access it with `$ ssh -p5555 root@localhost`
 ## Debugging
 To debug the kernel, you first need to run the vm with the compiled kernel and run `$ make gdb` to fetch/compile/install and run gdb for aarch64 and connect it to the running kernel.
 
+Also see [gdb kernel debugging](https://www.kernel.org/doc/html/v4.12/dev-tools/gdb-kernel-debugging.html).
+
+## VSCode
+To use vscode to edit kernel modules, after compiling the kernel and the module, run `$ make comdb` 
+
+To debug the kernel/module with vscode, install `Native Debug` extension.
+
 ## Makefile Variables
 The used makefile has bunch of variables that could be overriden with env variables.
 

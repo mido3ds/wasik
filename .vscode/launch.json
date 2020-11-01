@@ -1,0 +1,20 @@
+{
+    // Use IntelliSense to learn about possible attributes.
+    // Hover to view descriptions of existing attributes.
+    // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "gdb",
+            "request": "attach",
+            "name": "Attach to kernel",
+            "executable": "vmlinux",
+            // You may change this if you changed the debugging address in qemu
+            "target": "127.0.0.1:1234",
+            "remote": true,
+            // You may change this path to point to different linux dir
+            "cwd": "${workspaceRoot}/vendor/linux-4.19.152/", 
+            "gdbpath": "/bin/gdb-multiarch",
+        }
+    ]
+}
