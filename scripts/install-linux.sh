@@ -14,13 +14,8 @@ clean() {
 trap clean EXIT
 
 # mount disk
-mkdir -p "$MNT_PATH"
-START=$(fdisk -l -u=sectors "$DISK_PATH" | grep "$DISK_PATH"3 | cut -d' ' -f 2)
-SECTOR_SIZE=$(fdisk -l -u=sectors "$DISK_PATH" | grep 'Sector size' | cut -d' ' -f 4)
-OFFSET=$(($START * $SECTOR_SIZE))
-mount -o loop,offset=$OFFSET "$DISK_PATH" "$MNT_PATH"
+./scripts/mount-img.sh "$DISK_PATH" "$MNT_PATH"
 
-# install linux+modules: only if kernel is compiled, and qemu is closed
 make -C "$KERN_PATH" ARCH=arm64 INSTALL_PATH="$MNT_PATH"/boot \
     INSTALL_MOD_PATH="$MNT_PATH" install modules_install -j$(($(nproc)*2))
 VER=$(make -s -C "$KERN_PATH" kernelversion)
