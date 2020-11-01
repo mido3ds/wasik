@@ -18,6 +18,7 @@ CONFIG_PATH     := $(shell realpath linux-4.19-aarch64.config)
 MOD_PATH        := $(shell realpath src/kernel)
 USER_PATH       := $(shell realpath src/user)
 KERN_IMGGZ_PATH := ${KERN_PATH}/arch/arm64/boot/Image.gz
+LIBWASM_PATH    := ${R_VENDORDIR}/wasmtime-v0.20.0-aarch64-linux-c-api/
 
 .PHONY:
 boot: ${DISK_PATH} ${FLASH_PATH} ${ALPINE_PATH}
@@ -31,10 +32,10 @@ boot: ${DISK_PATH} ${FLASH_PATH} ${ALPINE_PATH}
 		-netdev user,id=vnet,hostfwd=tcp::5555-:22 -device virtio-net-pci,netdev=vnet
 
 .PHONY:
-build: ${KERN_PATH}/Makefile
+build: ${KERN_PATH}/Makefile ${LIBWASM_PATH}/lib/libwasmtime.a
 	$(MAKE) -C $(KERN_PATH) M=$(MOD_PATH) ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- modules -j${THREADS}
 	for i in $(shell find ${USER_PATH} -name makefile | xargs --no-run-if-empty dirname); do \
-		$(MAKE) CC=aarch64-linux-gnu-gcc -C $$i; \
+		$(MAKE) CC=aarch64-linux-gnu-gcc LIBWASM_PATH=${LIBWASM_PATH} -C $$i; \
 	done
 
 ${KERN_PATH}/.config: ${KERN_PATH}/Makefile ${CONFIG_PATH}
@@ -141,3 +142,11 @@ comdb: .vscode/compile_commands.json
 
 .vscode/compile_commands.json:
 	python3 scripts/generate_compdb.py -O ${PWD} -E ${KERN_PATH} -D .vscode
+
+${R_VENDORDIR}/wasmtime-v0.20.0-aarch64-linux-c-api.tar.xz:
+	wget -c https://github.com/bytecodealliance/wasmtime/releases/download/v0.20.0/wasmtime-v0.20.0-aarch64-linux-c-api.tar.xz \
+ 		-P ${R_VENDORDIR}
+
+${LIBWASM_PATH}/lib/libwasmtime.a: ${R_VENDORDIR}/wasmtime-v0.20.0-aarch64-linux-c-api.tar.xz
+	tar xf ${R_VENDORDIR}/wasmtime-v0.20.0-aarch64-linux-c-api.tar.xz -C ${R_VENDORDIR}
+	touch ${LIBWASM_PATH}/lib/libwasmtime.a

@@ -1,4 +1,4 @@
-CFLAGS = -Wall -g -static
+CFLAGS = -Wall -g -I${LIBWASM_PATH}/include -L${LIBWASM_PATH}/lib -lwasmtime -lpthread -ldl -lm
 
 all: wexec
 
