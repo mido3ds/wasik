@@ -51,12 +51,18 @@ Also, any data access (read/write) that happen in input bytecode should have equ
 9. The generated code should notify the compiler that it wants to exit, by calling one of its functions, after that the compiler should return the exit code to the caller.
 
 # Possible Challenges
-- Understand the full WASM specifications. (TODO: how much time do we need to understand it fully? how well documented is it?)
-- Understand some of AARCH64(arm64) instruction set architecture (ISA). We probably will not need all of them, because some are very special, or were poorly designed by ARM and have faster alternatives. (TODO: how hard is it? how many instructions? how much time do we need to understand them? how are they documented?)
+- Understand the full WASM specifications. The specs have their own notations that we need to be comfortable with. [1]
+- Understand some of AARCH64(arm64) instruction set architecture (ISA). We probably will not need all of them, because some are very special, or were poorly designed by ARM and have faster alternatives. It seems like they require similar efforts that were needed to understand x86 instructions. The manual seems small, only 35 pages. AARCH64 is RISC architecture, so don't expect many instructions. [2] [3]
 - Getting into high performance. I think high performant compilers are very hard and require deep knowledge about some compilation tricks that are buried deep in research papers. I don't think we can get to wasmer/wasmtime performance in reasonable time. Plus, we need to get to faster than userspace-native performance in kernelspace, is it even possible for wasmtime/wasmer on arm64?
-- WASM is stack based machine, while arm64 is register based. How can we make the transition? Of course there are answers, because there exist jit-compilers for wasm, but it feels tricky.
+- WASM is stack based machine, while arm64 is register based. How can we make the transition? Of course there are answers, because there exist jit-compilers for wasm, but we need to read research papers about different approaches. [4]
+- Dealing with UTF-8 encoding. This could cause troubles while running programs that deal with non-ASCII strings.
 - Because this jit-compiler will be used in kernelspace, it shouldn't use libc directly, but rather prompt the developer to supply pointers to functions to call in place of (mmap, malloc, free) and any other system interface that may be needed by the jit compiler. So that we can, in kernelspace, supply the jit-compiler with suitable kernelspace functions. This poses a challenge in code design, but i think it's minimal.
 
-# Time and Effort
-TODO: how much each part could take from us?
+# Conclusion
+Building a jit-compiler with the current constraints is feasible, but I don't think we can achieve the same performance and stability of established WASM jit compilers in reasonable time, which is very important for running fast WASM in kernelspace.
 
+# Resources
+1. [WebAssembly Specification](https://webassembly.github.io/spec/core/index.html)
+2. [Armv8-A Instruction Set Architecture - Arm Developer](https://developer.arm.com/-/media/Arm%20Developer%20Community/PDF/Learn%20the%20Architecture/Armv8-A%20Instruction%20Set%20Architecture.pdf?revision=ebf53406-04fd-4c67-a485-1b329febfb3e)
+3. [AArch64 Instruction Set Architecture](https://developer.arm.com/architectures/learn-the-architecture/aarch64-instruction-set-architecture)
+4. [Implementation of Stack-Based Languages on Register Machines](http://citeseerx.ist.psu.edu/viewdoc/download?doi=10.1.1.3.7444&rep=rep1&type=pdf)
