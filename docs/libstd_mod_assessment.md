@@ -34,10 +34,20 @@ We need to do the following to be able to port wasmtime:
 - Use new libstd to build wasmtime-c-api.
 
 # What functions to define?
-TODO
+## Crates In wasmtime-c-api
+By using `cargo-crate` and running:
+```
+wasmtime$ cargo install cargo-tree && cargo tree --all-features -p wasmtime-c-api --prefix none | sort | uniq|wc -l
+186
+```
+We know that there is 186 unique crate in wasmtime-c-api, that means it's very time consuming to port them all to `no_std`.
 
-# How to deine them?
-TODO
+By running 
+```
+wasmtime$ cargo tree --all-features -p wasmtime-c-api --prefix none | grep libc|wc -l
+```
+We know there are 19 crates that use `libc` drectly. 
+This means we can't only port `libstd`, we also want to port `libc`.
 
 # libstd Compiling
 TODO
