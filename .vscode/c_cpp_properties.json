@@ -5,7 +5,8 @@
             "cStandard": "c11",
             "intelliSenseMode": "gcc-arm64",
             "compileCommands": "${workspaceFolder}/.vscode/compile_commands.json",
-            "compilerPath": "aarch64-linux-gnu-gcc"
+            "compilerPath": "aarch64-linux-gnu-gcc",
+            "includePath": ["vendor/wasmtime-v0.20.0-aarch64-linux-c-api/include/"]
         }
     ],
     "version": 4

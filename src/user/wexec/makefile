@@ -1,7 +1,8 @@
-CFLAGS = -Wall -g -static
+CFLAGS = -Wall -g -I${LIBWASM_PATH}/include -L${LIBWASM_PATH}/lib -lwasmtime -lpthread -ldl -lm -static
 
-all: wexec
-
+wexec: wexec.c 
+	$(CC) $^ $(CFLAGS) -o $@
+	
 .PHONY: clean
 
 clean:
