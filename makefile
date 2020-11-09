@@ -17,6 +17,7 @@ INITRAM_PATH   	:= ${DISK_PATH}.initramfs.mnt
 CONFIG_PATH     := $(shell realpath linux-4.19-aarch64.config)
 MOD_PATH        := $(shell realpath src/kernel)
 USER_PATH       := $(shell realpath src/user)
+EXMPL_PATH      := $(shell realpath src/examples)
 KERN_IMGGZ_PATH := ${KERN_PATH}/arch/arm64/boot/Image.gz
 LIBWASM_PATH    := ${R_VENDORDIR}/wasmtime-v0.20.0-aarch64-linux-c-api/
 
@@ -32,11 +33,24 @@ boot: ${DISK_PATH} ${FLASH_PATH} ${ALPINE_PATH}
 		-netdev user,id=vnet,hostfwd=tcp::5555-:22 -device virtio-net-pci,netdev=vnet
 
 .PHONY:
-build: ${KERN_PATH}/Makefile ${LIBWASM_PATH}/lib/libwasmtime.a
+build-module: ${KERN_PATH}/Makefile
 	$(MAKE) -C $(KERN_PATH) M=$(MOD_PATH) ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- modules -j${THREADS}
+
+
+.PHONY:
+build-user: ${LIBWASM_PATH}/lib/libwasmtime.a
 	for i in $(shell find ${USER_PATH} -name makefile | xargs --no-run-if-empty dirname); do \
 		$(MAKE) CC=aarch64-linux-gnu-gcc LIBWASM_PATH=${LIBWASM_PATH} -C $$i; \
 	done
+
+.PHONY:
+build-examples:
+	for i in $(shell find ${EXMPL_PATH} -name makefile | xargs --no-run-if-empty dirname); do \
+		$(MAKE) -C $$i; \
+	done
+
+.PHONY:
+build: build-module build-user build-examples
 
 ${KERN_PATH}/.config: ${KERN_PATH}/Makefile ${CONFIG_PATH}
 	cp ${CONFIG_PATH} ${KERN_PATH}/.config
@@ -64,6 +78,9 @@ ${KERN_PATH}/Makefile: ${KERN_TAR_PATH}
 .PHONY:
 deps:
 	sudo apt update && sudo apt install -y qemu-system-aarch64 wget ssh xz-utils make gcc-aarch64-linux-gnu gcc flex bison bc g++ libncurses5-dev texinfo cscope gdb-multiarch
+	(cd /tmp && wget -c https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-11/wasi-sdk_11.0_amd64.deb &&\
+		sudo apt install -y ./wasi-sdk_11.0_amd64.deb)
+	(cd /tmp && wget -c https://github.com/WebAssembly/wabt/releases/download/1.0.19/wabt-1.0.19-ubuntu.tar.gz && tar xzvf wabt-1.0.19-ubuntu.tar.gz && sudo cp -r wabt-1.0.19/* /usr/local/)
 
 ${ALPINE_PATH}: 
 	mkdir -p ${R_VMDIR}
@@ -82,7 +99,7 @@ ${DISK_PATH}:
 .PHONY:
 clean:
 	$(MAKE) -C $(KERN_PATH) M=$(MOD_PATH) ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- clean -j${THREADS}
-	for i in $(shell find ${USER_PATH} -name makefile | xargs --no-run-if-empty dirname); do \
+	for i in $(shell find ${USER_PATH} ${EXMPL_PATH} -name makefile | xargs --no-run-if-empty dirname); do \
 		$(MAKE) clean -C $$i; \
 	done
 
@@ -99,6 +116,9 @@ gdb:
 copy:
 	find src/kernel/ -type f \( -name *.ko -or -executable \) | xargs -I {} --no-run-if-empty ./scripts/tovm {} /root/  || true
 	find src/user -type f \( -executable \) | xargs -I {} --no-run-if-empty ./scripts/tovm {} /root/  || true
+
+	./scripts/sshvm mkdir -p /root/examples/
+	find src/examples/ -type f \( -name *.wasm -or -executable \) | xargs -I {} --no-run-if-empty ./scripts/tovm {} /root/examples/  || true
 
 ${KERN_PATH}/cscope.out: ${KERN_PATH}/Makefile
 	$(MAKE) -C ${KERN_PATH} ARCH=arm64 COMPILED_SOURCE=1 cscope
