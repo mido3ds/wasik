@@ -37,26 +37,23 @@ We need to do the following to be able to port wasmtime:
 ## Crates In wasmtime-c-api
 By using `cargo-crate` and running:
 ```
-wasmtime$ cargo install cargo-tree && cargo tree --all-features -p wasmtime-c-api --prefix none | sort | uniq|wc -l
+wasmtime$ cargo install cargo-tree && cargo tree \
+  --all-features -p wasmtime-c-api \
+  --prefix none | sort | uniq | wc -l
 186
 ```
 We know that there is 186 unique crate in wasmtime-c-api, that means it's very time consuming to port them all to `no_std`.
 
 By running 
 ```
-wasmtime$ cargo tree --all-features -p wasmtime-c-api --prefix none | grep libc|wc -l
+wasmtime$ cargo tree --all-features \
+  -p wasmtime-c-api --prefix none | grep libc | wc -l
 ```
 We know there are 19 crates that use `libc` drectly. 
 This means we can't only port `libstd`, we also want to port `libc`.
 
 # libstd Compiling
-TODO
-
-# Use new libstd
-TODO
+[See xargo](https://github.com/japaric/xargo)
 
 # Conclusion
-TODO
-
-# Resources
-TODO
+Implementing libstd would require reimplementing libc, which is a great effort.
